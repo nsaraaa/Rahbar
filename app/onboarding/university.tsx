@@ -1,17 +1,23 @@
 import { useState } from 'react';
 import {
-  View, Text, StyleSheet, TextInput, FlatList,
+  View, Text, StyleSheet, TextInput,
   TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView,
 } from 'react-native';
 import { router } from 'expo-router';
 import { Search, ChevronRight } from 'lucide-react-native';
-import { Colors, Typography, Spacing, Radius, Shadow } from '@/constants/theme';
+import { type AppColors, Typography, Spacing, Radius, Shadow } from '@/constants/theme';
 import { UNIVERSITIES } from '@/constants/universities';
 import { setOnboardingData } from '@/store/onboarding';
+import { usePreferences } from '@/store/preferences';
+import { COPY } from '@/constants/i18n';
 
 export default function UniversityScreen() {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState('');
+  const { colors, language } = usePreferences();
+  const copy = COPY[language].onboarding;
+  const isUrdu = language === 'ur';
+  const styles = createStyles(colors, isUrdu);
 
   const filtered = query.length > 0
     ? UNIVERSITIES.filter(u => u.toLowerCase().includes(query.toLowerCase()))
@@ -30,7 +36,7 @@ export default function UniversityScreen() {
 
   const handleNotListed = () => {
     setSelected('__not_listed__');
-    setOnboardingData({ university: 'Not listed' });
+    setOnboardingData({ university: copy.notListed });
     router.push('/onboarding/profile');
   };
 
@@ -46,17 +52,17 @@ export default function UniversityScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
-          <Text style={styles.step}>Step 1 of 4</Text>
-          <Text style={styles.title}>Which university{'\n'}do you attend?</Text>
-          <Text style={styles.subtitle}>We use this to show you relevant content and deadlines.</Text>
+          <Text style={styles.step}>{copy.step.replace('{current}', '1').replace('{total}', '4')}</Text>
+          <Text style={styles.title}>{copy.universityTitle}</Text>
+          <Text style={styles.subtitle}>{copy.universitySubtitle}</Text>
         </View>
 
         <View style={styles.inputWrapper}>
-          <Search size={18} color={Colors.textMuted} style={styles.searchIcon} />
+          <Search size={18} color={colors.textMuted} style={styles.searchIcon} />
           <TextInput
             style={styles.input}
-            placeholder="Search your university..."
-            placeholderTextColor={Colors.textMuted}
+            placeholder={copy.universityPlaceholder}
+            placeholderTextColor={colors.textMuted}
             value={query}
             onChangeText={text => {
               setQuery(text);
@@ -83,14 +89,14 @@ export default function UniversityScreen() {
               onPress={handleNotListed}
               activeOpacity={0.7}
             >
-              <Text style={styles.notListedText}>My university isn't listed</Text>
+              <Text style={styles.notListedText}>{copy.notListed}</Text>
             </TouchableOpacity>
           </View>
         )}
 
         {!showDropdown && query.length === 0 && (
           <View style={styles.listContainer}>
-            <Text style={styles.listHeader}>Popular universities</Text>
+            <Text style={styles.listHeader}>{copy.popularUniversities}</Text>
             {UNIVERSITIES.slice(0, 10).map(uni => (
               <TouchableOpacity
                 key={uni}
@@ -111,7 +117,7 @@ export default function UniversityScreen() {
               onPress={handleNotListed}
               activeOpacity={0.7}
             >
-              <Text style={styles.notListedLink}>My university isn't listed</Text>
+              <Text style={styles.notListedLink}>{copy.notListed}</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -125,19 +131,19 @@ export default function UniversityScreen() {
           activeOpacity={0.85}
         >
           <Text style={[styles.continueBtnText, !selected && styles.continueBtnTextDisabled]}>
-            Continue
+            {copy.continue}
           </Text>
-          <ChevronRight size={18} color={selected ? Colors.textInverse : Colors.textMuted} />
+          <ChevronRight size={18} color={selected ? colors.textInverse : colors.textMuted} />
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors, isUrdu: boolean) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: colors.background,
   },
   scroll: {
     paddingHorizontal: Spacing.base,
@@ -149,7 +155,7 @@ const styles = StyleSheet.create({
   },
   step: {
     ...Typography.label,
-    color: Colors.accent,
+    color: colors.accent,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginBottom: Spacing.sm,
@@ -157,21 +163,25 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontFamily: 'Inter-Bold',
-    color: Colors.text,
+    color: colors.text,
     lineHeight: 34,
     marginBottom: Spacing.sm,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   subtitle: {
     ...Typography.caption,
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
     lineHeight: 19,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   inputWrapper: {
-    flexDirection: 'row',
+    flexDirection: isUrdu ? 'row-reverse' : 'row',
     alignItems: 'center',
-    backgroundColor: Colors.surface,
+    backgroundColor: colors.surface,
     borderWidth: 1.5,
-    borderColor: Colors.border,
+    borderColor: colors.border,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
     height: 48,
@@ -184,12 +194,14 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     ...Typography.body,
-    color: Colors.text,
+    color: colors.text,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   dropdown: {
-    backgroundColor: Colors.surface,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: colors.border,
     borderRadius: Radius.md,
     overflow: 'hidden',
     ...Shadow.card,
@@ -199,87 +211,97 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.base,
     paddingVertical: 13,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.borderLight,
+    borderBottomColor: colors.borderLight,
   },
   dropdownText: {
     ...Typography.body,
-    color: Colors.text,
+    color: colors.text,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   notListedItem: {
     borderBottomWidth: 0,
   },
   notListedText: {
     ...Typography.bodyMedium,
-    color: Colors.accent,
+    color: colors.accent,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   listContainer: {
-    backgroundColor: Colors.surface,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: colors.border,
     borderRadius: Radius.lg,
     overflow: 'hidden',
     ...Shadow.card,
   },
   listHeader: {
     ...Typography.label,
-    color: Colors.textMuted,
+    color: colors.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
     paddingHorizontal: Spacing.base,
     paddingTop: Spacing.md,
     paddingBottom: Spacing.sm,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   listItem: {
-    flexDirection: 'row',
+    flexDirection: isUrdu ? 'row-reverse' : 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.base,
     paddingVertical: 13,
     borderTopWidth: 1,
-    borderTopColor: Colors.borderLight,
+    borderTopColor: colors.borderLight,
   },
   listItemSelected: {
-    backgroundColor: Colors.primaryMuted,
+    backgroundColor: colors.primaryMuted,
   },
   listItemText: {
     ...Typography.body,
-    color: Colors.text,
+    color: colors.text,
     flex: 1,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   listItemTextSelected: {
-    color: Colors.primary,
+    color: colors.primary,
     fontFamily: 'Inter-Medium',
   },
   checkDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: Colors.accent,
+    backgroundColor: colors.accent,
   },
   notListedRow: {
     paddingHorizontal: Spacing.base,
     paddingVertical: 14,
     borderTopWidth: 1,
-    borderTopColor: Colors.border,
+    borderTopColor: colors.border,
   },
   notListedLink: {
     ...Typography.bodyMedium,
-    color: Colors.accent,
+    color: colors.accent,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   footer: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: Colors.background,
+    backgroundColor: colors.background,
     borderTopWidth: 1,
-    borderTopColor: Colors.border,
+    borderTopColor: colors.border,
     paddingHorizontal: Spacing.base,
     paddingVertical: Spacing.base,
     paddingBottom: 32,
   },
   continueBtn: {
-    backgroundColor: Colors.primary,
+    backgroundColor: colors.primary,
     borderRadius: Radius.md,
     height: 52,
     flexDirection: 'row',
@@ -288,13 +310,13 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   continueBtnDisabled: {
-    backgroundColor: Colors.borderLight,
+    backgroundColor: colors.borderLight,
   },
   continueBtnText: {
     ...Typography.subheading,
-    color: Colors.textInverse,
+    color: colors.textInverse,
   },
   continueBtnTextDisabled: {
-    color: Colors.textMuted,
+    color: colors.textMuted,
   },
 });

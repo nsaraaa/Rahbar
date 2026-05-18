@@ -4,59 +4,54 @@ import {
 import {
   Calculator, BookOpen, CreditCard, Users, Calendar, Award, Sparkles,
 } from 'lucide-react-native';
-import { Colors, Typography, Spacing, Radius, Shadow } from '@/constants/theme';
+import { type AppColors, Typography, Spacing, Radius, Shadow } from '@/constants/theme';
+import { COPY } from '@/constants/i18n';
+import { usePreferences } from '@/store/preferences';
 
 const QUICK_ACCESS = [
   {
-    label: 'GPA Calc',
-    detail: 'Estimate semester and cumulative standing',
+    label: { en: 'GPA Calc', ur: 'GPA حساب' },
+    detail: { en: 'Estimate semester and cumulative standing', ur: 'سمسٹر اور cumulative standing کا اندازہ لگائیں' },
     Icon: Calculator,
-    color: '#1A3F6F',
-    tint: '#E8EFF7',
   },
   {
-    label: 'Registration',
-    detail: 'Course picks, add/drop, and deadlines',
+    label: { en: 'Registration', ur: 'رجسٹریشن' },
+    detail: { en: 'Course picks, add/drop, and deadlines', ur: 'کورس انتخاب، add/drop، اور deadlines' },
     Icon: BookOpen,
-    color: '#1A7F5A',
-    tint: '#E6F4EF',
   },
   {
-    label: 'Fee Portal',
-    detail: 'Challans, dues, aid, and payment help',
+    label: { en: 'Fee Portal', ur: 'فیس پورٹل' },
+    detail: { en: 'Challans, dues, aid, and payment help', ur: 'Challans، dues، aid، اور payment help' },
     Icon: CreditCard,
-    color: '#B45309',
-    tint: '#FEF3C7',
   },
   {
-    label: 'TA Directory',
-    detail: 'Find office hours and course support',
+    label: { en: 'TA Directory', ur: 'TA ڈائریکٹری' },
+    detail: { en: 'Find office hours and course support', ur: 'Office hours اور course support تلاش کریں' },
     Icon: Users,
-    color: '#0D2B4E',
-    tint: '#E8EFF7',
   },
   {
-    label: 'Exam Schedule',
-    detail: 'Dates, rooms, and exam-day rules',
+    label: { en: 'Exam Schedule', ur: 'امتحانی شیڈول' },
+    detail: { en: 'Dates, rooms, and exam-day rules', ur: 'Dates، rooms، اور exam-day rules' },
     Icon: Calendar,
-    color: '#1A7F5A',
-    tint: '#E6F4EF',
   },
   {
-    label: 'Societies',
-    detail: 'Clubs, events, teams, and leadership',
+    label: { en: 'Societies', ur: 'سوسائٹیز' },
+    detail: { en: 'Clubs, events, teams, and leadership', ur: 'Clubs، events، teams، اور leadership' },
     Icon: Award,
-    color: '#1A3F6F',
-    tint: '#E8EFF7',
   },
 ];
 
 export default function ExploreScreen() {
+  const { colors, language } = usePreferences();
+  const copy = COPY[language].explore;
+  const isUrdu = language === 'ur';
+  const styles = createStyles(colors, isUrdu);
+
   return (
     <View style={styles.container}>
       <View style={styles.topBar}>
-        <Text style={styles.screenTitle}>Explore</Text>
-        <Text style={styles.screenSubtitle}>Quick tools for university life</Text>
+        <Text style={styles.screenTitle}>{copy.title}</Text>
+        <Text style={styles.screenSubtitle}>{copy.subtitle}</Text>
       </View>
 
       <ScrollView
@@ -66,55 +61,63 @@ export default function ExploreScreen() {
       >
         <View style={styles.featurePanel}>
           <View style={styles.featureIcon}>
-            <Sparkles size={18} color={Colors.accent} strokeWidth={2} />
+            <Sparkles size={18} color={colors.accent} strokeWidth={2} />
           </View>
           <View style={styles.featureCopy}>
-            <Text style={styles.featureTitle}>Start with what you need now</Text>
+            <Text style={styles.featureTitle}>{copy.featureTitle}</Text>
             <Text style={styles.featureText}>
-              Jump into the tools students check most often during the semester.
+              {copy.featureText}
             </Text>
           </View>
         </View>
 
         <View style={styles.quickAccessGrid}>
-          {QUICK_ACCESS.map(item => (
-            <TouchableOpacity key={item.label} style={styles.quickItem} activeOpacity={0.7}>
-              <View style={[styles.quickAccent, { backgroundColor: item.color }]} />
-              <View style={[styles.quickIcon, { backgroundColor: item.tint }]}>
-                <item.Icon size={26} color={item.color} strokeWidth={1.9} />
+          {QUICK_ACCESS.map((item, idx) => {
+            const iconColor = idx % 3 === 2 ? colors.warning : idx % 2 === 0 ? colors.primary : colors.accent;
+            const iconTint = idx % 3 === 2 ? colors.warningLight : idx % 2 === 0 ? colors.primaryMuted : colors.accentLight;
+
+            return (
+            <TouchableOpacity key={item.label.en} style={styles.quickItem} activeOpacity={0.7}>
+              <View style={[styles.quickAccent, { backgroundColor: iconColor }]} />
+              <View style={[styles.quickIcon, { backgroundColor: iconTint }]}>
+                <item.Icon size={26} color={iconColor} strokeWidth={1.9} />
               </View>
               <View>
-                <Text style={styles.quickLabel}>{item.label}</Text>
-                <Text style={styles.quickDetail} numberOfLines={2}>{item.detail}</Text>
+                <Text style={styles.quickLabel}>{item.label[language]}</Text>
+                <Text style={styles.quickDetail} numberOfLines={2}>{item.detail[language]}</Text>
               </View>
             </TouchableOpacity>
-          ))}
+          )})}
         </View>
       </ScrollView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors, isUrdu: boolean) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: colors.background,
   },
   topBar: {
     paddingHorizontal: Spacing.base,
     paddingTop: Platform.OS === 'ios' ? 56 : 40,
     paddingBottom: Spacing.lg,
-    backgroundColor: Colors.background,
+    backgroundColor: colors.background,
   },
   screenTitle: {
     fontSize: 26,
     fontFamily: 'Inter-Bold',
-    color: Colors.text,
+    color: colors.text,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
     marginBottom: 4,
   },
   screenSubtitle: {
     ...Typography.caption,
-    color: Colors.textMuted,
+    color: colors.textMuted,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   scroll: {
     flex: 1,
@@ -125,14 +128,14 @@ const styles = StyleSheet.create({
     gap: Spacing.xl,
   },
   featurePanel: {
-    flexDirection: 'row',
+    flexDirection: isUrdu ? 'row-reverse' : 'row',
     alignItems: 'center',
     gap: Spacing.md,
     padding: Spacing.base,
-    backgroundColor: Colors.surface,
+    backgroundColor: colors.surface,
     borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: Colors.borderLight,
+    borderColor: colors.borderLight,
   },
   featureIcon: {
     width: 42,
@@ -140,19 +143,23 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.accentLight,
+    backgroundColor: colors.accentLight,
   },
   featureCopy: {
     flex: 1,
   },
   featureTitle: {
     ...Typography.bodyMedium,
-    color: Colors.text,
+    color: colors.text,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
     marginBottom: 2,
   },
   featureText: {
     ...Typography.caption,
-    color: Colors.textMuted,
+    color: colors.textMuted,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   quickAccessGrid: {
     flexDirection: 'row',
@@ -162,10 +169,10 @@ const styles = StyleSheet.create({
   quickItem: {
     width: '48%',
     minHeight: 166,
-    backgroundColor: Colors.surface,
+    backgroundColor: colors.surface,
     borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: Colors.borderLight,
+    borderColor: colors.borderLight,
     padding: Spacing.base,
     justifyContent: 'space-between',
     overflow: 'hidden',
@@ -187,13 +194,17 @@ const styles = StyleSheet.create({
   },
   quickLabel: {
     ...Typography.subheading,
-    color: Colors.text,
+    color: colors.text,
     lineHeight: 22,
     marginBottom: 5,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   quickDetail: {
     ...Typography.label,
-    color: Colors.textMuted,
+    color: colors.textMuted,
     lineHeight: 16,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
 });

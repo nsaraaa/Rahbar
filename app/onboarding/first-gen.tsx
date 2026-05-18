@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { router } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
-import { Colors, Typography, Spacing, Radius, Shadow } from '@/constants/theme';
+import { type AppColors, Typography, Spacing, Radius, Shadow } from '@/constants/theme';
 import { setOnboardingData } from '@/store/onboarding';
+import { usePreferences } from '@/store/preferences';
+import { COPY } from '@/constants/i18n';
 
 type Choice = 'yes' | 'no' | 'prefer_not';
 
@@ -15,6 +17,10 @@ const OPTIONS: { value: Choice; label: string }[] = [
 
 export default function FirstGenScreen() {
   const [selected, setSelected] = useState<Choice | null>(null);
+  const { colors, language } = usePreferences();
+  const copy = COPY[language].onboarding;
+  const isUrdu = language === 'ur';
+  const styles = createStyles(colors, isUrdu);
 
   const handleContinue = () => {
     setOnboardingData({ firstGen: selected });
@@ -29,15 +35,15 @@ export default function FirstGenScreen() {
     <View style={styles.container}>
       <View style={styles.content}>
         <View style={styles.header}>
-          <Text style={styles.step}>Step 3 of 4</Text>
-          <Text style={styles.title}>Is this your first time in your family attending university?</Text>
+          <Text style={styles.step}>{copy.step.replace('{current}', '3').replace('{total}', '4')}</Text>
+          <Text style={styles.title}>{copy.firstGenTitle}</Text>
           <Text style={styles.reason}>
-            This helps us prioritize content that's most useful to you. It doesn't affect what you can access.
+            {copy.firstGenReason}
           </Text>
         </View>
 
         <View style={styles.options}>
-          {OPTIONS.map(opt => (
+          {OPTIONS.map((opt, idx) => (
             <TouchableOpacity
               key={opt.value}
               style={[styles.option, selected === opt.value && styles.optionSelected]}
@@ -48,7 +54,7 @@ export default function FirstGenScreen() {
                 {selected === opt.value && <View style={styles.radioDot} />}
               </View>
               <Text style={[styles.optionText, selected === opt.value && styles.optionTextSelected]}>
-                {opt.label}
+                {copy.firstGenOptions[idx]}
               </Text>
             </TouchableOpacity>
           ))}
@@ -63,22 +69,22 @@ export default function FirstGenScreen() {
           activeOpacity={0.85}
         >
           <Text style={[styles.continueBtnText, !selected && styles.continueBtnTextDisabled]}>
-            Continue
+            {copy.continue}
           </Text>
-          <ChevronRight size={18} color={selected ? Colors.textInverse : Colors.textMuted} />
+          <ChevronRight size={18} color={selected ? colors.textInverse : colors.textMuted} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.skipBtn} onPress={handleSkip} activeOpacity={0.7}>
-          <Text style={styles.skipText}>Skip this question</Text>
+          <Text style={styles.skipText}>{copy.skipQuestion}</Text>
         </TouchableOpacity>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors, isUrdu: boolean) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: colors.background,
   },
   content: {
     flex: 1,
@@ -90,7 +96,7 @@ const styles = StyleSheet.create({
   },
   step: {
     ...Typography.label,
-    color: Colors.accent,
+    color: colors.accent,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginBottom: Spacing.sm,
@@ -98,25 +104,29 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontFamily: 'Inter-Bold',
-    color: Colors.text,
+    color: colors.text,
     lineHeight: 31,
     marginBottom: Spacing.md,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   reason: {
     ...Typography.caption,
-    color: Colors.textMuted,
+    color: colors.textMuted,
     lineHeight: 19,
     fontStyle: 'italic',
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   options: {
     gap: Spacing.sm,
   },
   option: {
-    flexDirection: 'row',
+    flexDirection: isUrdu ? 'row-reverse' : 'row',
     alignItems: 'center',
-    backgroundColor: Colors.surface,
+    backgroundColor: colors.surface,
     borderWidth: 1.5,
-    borderColor: Colors.border,
+    borderColor: colors.border,
     borderRadius: Radius.lg,
     paddingHorizontal: Spacing.base,
     paddingVertical: Spacing.md,
@@ -124,44 +134,47 @@ const styles = StyleSheet.create({
     ...Shadow.card,
   },
   optionSelected: {
-    borderColor: Colors.primary,
-    backgroundColor: Colors.primaryMuted,
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryMuted,
   },
   radio: {
     width: 20,
     height: 20,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: Colors.border,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   radioSelected: {
-    borderColor: Colors.primary,
+    borderColor: colors.primary,
   },
   radioDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: Colors.primary,
+    backgroundColor: colors.primary,
   },
   optionText: {
     ...Typography.bodyMedium,
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
+    flex: 1,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   optionTextSelected: {
-    color: Colors.primary,
+    color: colors.primary,
   },
   footer: {
     paddingHorizontal: Spacing.base,
     paddingBottom: 32,
     paddingTop: Spacing.base,
     borderTopWidth: 1,
-    borderTopColor: Colors.border,
+    borderTopColor: colors.border,
     gap: Spacing.sm,
   },
   continueBtn: {
-    backgroundColor: Colors.primary,
+    backgroundColor: colors.primary,
     borderRadius: Radius.md,
     height: 52,
     flexDirection: 'row',
@@ -170,14 +183,14 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   continueBtnDisabled: {
-    backgroundColor: Colors.borderLight,
+    backgroundColor: colors.borderLight,
   },
   continueBtnText: {
     ...Typography.subheading,
-    color: Colors.textInverse,
+    color: colors.textInverse,
   },
   continueBtnTextDisabled: {
-    color: Colors.textMuted,
+    color: colors.textMuted,
   },
   skipBtn: {
     alignItems: 'center',
@@ -185,6 +198,6 @@ const styles = StyleSheet.create({
   },
   skipText: {
     ...Typography.caption,
-    color: Colors.textMuted,
+    color: colors.textMuted,
   },
 });
