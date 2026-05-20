@@ -4,33 +4,34 @@ import {
   NativeScrollEvent, NativeSyntheticEvent,
 } from 'react-native';
 import { router } from 'expo-router';
-import { Search, Bell, Users } from 'lucide-react-native';
-import { Colors, Typography, Spacing, Radius } from '@/constants/theme';
+import { Bell, ChevronRight, Search, Users } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { type AppColors, Typography, Spacing, Radius, Shadow } from '@/constants/theme';
 import { setOnboardingData } from '@/store/onboarding';
+import { usePreferences } from '@/store/preferences';
+import { COPY } from '@/constants/i18n';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const PANELS = [
   {
     Icon: Search,
-    title: 'Find anything about\nyour university',
-    body: 'Policies, processes, contacts, and deadlines — all in one place, organized the way students actually look for things.',
   },
   {
     Icon: Bell,
-    title: 'Stay ahead of deadlines\nand policies',
-    body: 'Fee challan dates, course registration windows, academic calendar events — we surface what matters before it\'s too late.',
   },
   {
     Icon: Users,
-    title: 'Guided by students\nwho\'ve been there',
-    body: 'Senior students share real advice on navigating university. Practical, verified, and updated regularly.',
   },
 ];
 
 export default function WalkthroughScreen() {
   const [activeIndex, setActiveIndex] = useState(0);
   const scrollRef = useRef<ScrollView>(null);
+  const { colors, language, theme } = usePreferences();
+  const copy = COPY[language].onboarding;
+  const isUrdu = language === 'ur';
+  const styles = createStyles(colors, isUrdu);
 
   const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const idx = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
@@ -54,8 +55,11 @@ export default function WalkthroughScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.stepRow}>
-        <Text style={styles.step}>Step 4 of 4</Text>
+      <View style={styles.header}>
+        <Text style={styles.step}>{copy.step.replace('{current}', '4').replace('{total}', '4')}</Text>
+        <View style={styles.headerProgress}>
+          <View style={[styles.headerProgressFill, { width: `${((activeIndex + 1) / PANELS.length) * 100}%` }]} />
+        </View>
       </View>
 
       <ScrollView
@@ -69,11 +73,27 @@ export default function WalkthroughScreen() {
       >
         {PANELS.map((panel, idx) => (
           <View key={idx} style={[styles.panel, { width: SCREEN_WIDTH }]}>
-            <View style={styles.iconWrap}>
-              <panel.Icon size={32} color={Colors.accent} strokeWidth={1.5} />
+            <LinearGradient
+              colors={theme === 'dark'
+                ? [colors.surface, idx === 1 ? colors.accentLight : colors.primaryMuted]
+                : [idx === 1 ? '#E6F4EF' : '#E8EFF7', colors.surface]}
+              style={styles.visual}
+            >
+              <View style={styles.visualAccent} />
+              <View style={styles.iconWrap}>
+                <panel.Icon size={34} color={colors.accent} strokeWidth={1.6} />
+              </View>
+              <View style={styles.previewStack}>
+                <View style={[styles.previewLine, styles.previewLineWide]} />
+                <View style={styles.previewLine} />
+                <View style={[styles.previewLine, styles.previewLineShort]} />
+              </View>
+            </LinearGradient>
+            <View style={styles.copy}>
+              <Text style={styles.eyebrow}>{copy.walkthroughPanels[idx].eyebrow}</Text>
+              <Text style={styles.panelTitle}>{copy.walkthroughPanels[idx].title}</Text>
+              <Text style={styles.panelBody}>{copy.walkthroughPanels[idx].body}</Text>
             </View>
-            <Text style={styles.panelTitle}>{panel.title}</Text>
-            <Text style={styles.panelBody}>{panel.body}</Text>
           </View>
         ))}
       </ScrollView>
@@ -94,59 +114,128 @@ export default function WalkthroughScreen() {
           activeOpacity={0.85}
         >
           <Text style={styles.continueBtnText}>
-            {isLast ? 'Get Started' : 'Next'}
+            {isLast ? copy.getStarted : copy.next}
           </Text>
+          <ChevronRight size={18} color={colors.textInverse} />
         </TouchableOpacity>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors, isUrdu: boolean) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: colors.background,
   },
-  stepRow: {
+  header: {
     paddingHorizontal: Spacing.base,
     paddingTop: 64,
     paddingBottom: Spacing.base,
+    gap: Spacing.md,
   },
   step: {
     ...Typography.label,
-    color: Colors.accent,
+    color: colors.accent,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
+  },
+  headerProgress: {
+    height: 5,
+    borderRadius: Radius.pill,
+    backgroundColor: colors.borderLight,
+    overflow: 'hidden',
+  },
+  headerProgressFill: {
+    height: '100%',
+    borderRadius: Radius.pill,
+    backgroundColor: colors.primary,
   },
   slider: {
     flex: 1,
   },
   panel: {
-    paddingHorizontal: Spacing.xl,
+    paddingHorizontal: Spacing.base,
     justifyContent: 'center',
-    alignItems: 'flex-start',
-    paddingBottom: 80,
+    alignItems: 'stretch',
+    paddingBottom: 52,
+  },
+  visual: {
+    height: 220,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: Spacing.xl,
+    overflow: 'hidden',
+    ...Shadow.card,
+  },
+  visualAccent: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: 'rgba(26,127,90,0.13)',
+    top: -28,
+    right: -18,
   },
   iconWrap: {
-    width: 64,
-    height: 64,
-    borderRadius: 16,
-    backgroundColor: Colors.accentLight,
+    width: 78,
+    height: 78,
+    borderRadius: 24,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: Spacing.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...Shadow.card,
+  },
+  previewStack: {
+    position: 'absolute',
+    bottom: 24,
+    left: 30,
+    right: 30,
+    gap: Spacing.sm,
+  },
+  previewLine: {
+    height: 8,
+    width: '72%',
+    alignSelf: 'flex-end',
+    borderRadius: Radius.pill,
+    backgroundColor: colors.border,
+  },
+  previewLineWide: {
+    width: '92%',
+  },
+  previewLineShort: {
+    width: '48%',
+  },
+  copy: {
+    alignItems: isUrdu ? 'flex-end' : 'flex-start',
+  },
+  eyebrow: {
+    ...Typography.captionMedium,
+    color: colors.accent,
+    marginBottom: Spacing.sm,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   panelTitle: {
-    fontSize: 26,
+    fontSize: 28,
     fontFamily: 'Inter-Bold',
-    color: Colors.text,
-    lineHeight: 32,
+    color: colors.text,
+    lineHeight: 38,
     marginBottom: Spacing.base,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   panelBody: {
     ...Typography.body,
-    color: Colors.textSecondary,
-    lineHeight: 24,
+    color: colors.textSecondary,
+    lineHeight: 26,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   footer: {
     paddingHorizontal: Spacing.base,
@@ -163,22 +252,24 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: Colors.border,
+    backgroundColor: colors.border,
   },
   dotActive: {
     width: 20,
-    backgroundColor: Colors.primary,
+    backgroundColor: colors.primary,
   },
   continueBtn: {
     width: '100%',
-    backgroundColor: Colors.primary,
+    backgroundColor: colors.primary,
     borderRadius: Radius.md,
     height: 52,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: Spacing.sm,
   },
   continueBtnText: {
     ...Typography.subheading,
-    color: Colors.textInverse,
+    color: colors.textInverse,
   },
 });

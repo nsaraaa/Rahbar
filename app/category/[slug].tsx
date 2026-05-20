@@ -5,8 +5,10 @@ import {
 import {
   ArrowLeft, CalendarDays, MapPin, ChevronRight, ExternalLink,
 } from 'lucide-react-native';
-import { Colors, Typography, Spacing, Radius, Shadow } from '@/constants/theme';
-import { getCategoryContent, type CategoryItem, type CategorySection } from '@/constants/categoryContent';
+import { type AppColors, Typography, Spacing, Radius, Shadow } from '@/constants/theme';
+import { getLocalizedCategoryContent, type CategoryItem, type CategorySection } from '@/constants/categoryContent';
+import { usePreferences } from '@/store/preferences';
+import { COPY } from '@/constants/i18n';
 
 function sectionIcon(kind: CategorySection['kind']) {
   if (kind === 'contacts') return MapPin;
@@ -15,7 +17,17 @@ function sectionIcon(kind: CategorySection['kind']) {
   return ChevronRight;
 }
 
-function ItemCard({ item, kind }: { item: CategoryItem; kind: CategorySection['kind'] }) {
+function ItemCard({
+  item,
+  kind,
+  colors,
+  styles,
+}: {
+  item: CategoryItem;
+  kind: CategorySection['kind'];
+  colors: AppColors;
+  styles: ReturnType<typeof createStyles>;
+}) {
   const Icon = sectionIcon(kind);
   const isBanner = kind === 'banners' || kind === 'events';
 
@@ -26,7 +38,7 @@ function ItemCard({ item, kind }: { item: CategoryItem; kind: CategorySection['k
     >
       <View style={styles.itemHeader}>
         <View style={[styles.itemIcon, isBanner && styles.bannerIcon]}>
-          <Icon size={16} color={isBanner ? Colors.warning : Colors.primary} strokeWidth={2} />
+          <Icon size={16} color={isBanner ? colors.warning : colors.primary} strokeWidth={2} />
         </View>
         {item.tag && (
           <View style={[styles.tag, isBanner && styles.bannerTag]}>
@@ -43,7 +55,11 @@ function ItemCard({ item, kind }: { item: CategoryItem; kind: CategorySection['k
 
 export default function CategoryDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const category = getCategoryContent(slug);
+  const { colors, language } = usePreferences();
+  const copy = COPY[language].category;
+  const isUrdu = language === 'ur';
+  const styles = createStyles(colors, isUrdu);
+  const category = getLocalizedCategoryContent(slug, language);
 
   if (!category) {
     return (
@@ -51,12 +67,12 @@ export default function CategoryDetailScreen() {
         <Stack.Screen options={{ headerShown: false }} />
         <View style={styles.topBar}>
           <TouchableOpacity style={styles.backButton} onPress={() => router.back()} activeOpacity={0.7}>
-            <ArrowLeft size={20} color={Colors.text} strokeWidth={2} />
+            <ArrowLeft size={20} color={colors.text} strokeWidth={2} />
           </TouchableOpacity>
         </View>
         <View style={styles.emptyState}>
-          <Text style={styles.emptyTitle}>Category not found</Text>
-          <Text style={styles.emptyText}>This section may have moved.</Text>
+          <Text style={styles.emptyTitle}>{copy.notFound}</Text>
+          <Text style={styles.emptyText}>{copy.moved}</Text>
         </View>
       </View>
     );
@@ -68,7 +84,7 @@ export default function CategoryDetailScreen() {
 
       <View style={styles.topBar}>
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()} activeOpacity={0.7}>
-          <ArrowLeft size={20} color={Colors.text} strokeWidth={2} />
+          <ArrowLeft size={20} color={colors.text} strokeWidth={2} />
         </TouchableOpacity>
       </View>
 
@@ -78,7 +94,7 @@ export default function CategoryDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.hero}>
-          <Text style={styles.kicker}>{category.count} resources</Text>
+          <Text style={styles.kicker}>{category.count} {copy.resources}</Text>
           <Text style={styles.title}>{category.label}</Text>
           <Text style={styles.summary}>{category.summary}</Text>
         </View>
@@ -88,7 +104,13 @@ export default function CategoryDetailScreen() {
             <Text style={styles.sectionTitle}>{section.title}</Text>
             <View style={styles.itemList}>
               {section.items.map(item => (
-                <ItemCard key={`${section.title}-${item.title}`} item={item} kind={section.kind} />
+                <ItemCard
+                  key={`${section.title}-${item.title}`}
+                  item={item}
+                  kind={section.kind}
+                  colors={colors}
+                  styles={styles}
+                />
               ))}
             </View>
           </View>
@@ -98,16 +120,16 @@ export default function CategoryDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors, isUrdu: boolean) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: colors.background,
   },
   topBar: {
     paddingHorizontal: Spacing.base,
     paddingTop: Platform.OS === 'ios' ? 56 : 40,
     paddingBottom: Spacing.sm,
-    backgroundColor: Colors.background,
+    backgroundColor: colors.background,
   },
   backButton: {
     width: 40,
@@ -115,9 +137,9 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.surface,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: Colors.borderLight,
+    borderColor: colors.borderLight,
   },
   scroll: {
     flex: 1,
@@ -132,20 +154,26 @@ const styles = StyleSheet.create({
   },
   kicker: {
     ...Typography.label,
-    color: Colors.accent,
+    color: colors.accent,
     textTransform: 'uppercase',
     marginBottom: Spacing.sm,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   title: {
     fontSize: 28,
     fontFamily: 'Inter-Bold',
     lineHeight: 34,
-    color: Colors.text,
+    color: colors.text,
     marginBottom: Spacing.sm,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   summary: {
     ...Typography.body,
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   section: {
     paddingHorizontal: Spacing.base,
@@ -153,25 +181,27 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...Typography.subheading,
-    color: Colors.text,
+    color: colors.text,
     marginBottom: Spacing.md,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   itemList: {
     gap: Spacing.md,
   },
   itemCard: {
-    backgroundColor: Colors.surface,
+    backgroundColor: colors.surface,
     borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: Colors.borderLight,
+    borderColor: colors.borderLight,
     padding: Spacing.base,
   },
   bannerCard: {
-    borderColor: Colors.warningLight,
+    borderColor: colors.warningLight,
     ...Shadow.card,
   },
   itemHeader: {
-    flexDirection: 'row',
+    flexDirection: isUrdu ? 'row-reverse' : 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: Spacing.md,
@@ -182,40 +212,46 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.primaryMuted,
+    backgroundColor: colors.primaryMuted,
   },
   bannerIcon: {
-    backgroundColor: Colors.warningLight,
+    backgroundColor: colors.warningLight,
   },
   tag: {
     paddingHorizontal: Spacing.sm,
     paddingVertical: 3,
     borderRadius: Radius.pill,
-    backgroundColor: Colors.primaryMuted,
+    backgroundColor: colors.primaryMuted,
   },
   bannerTag: {
-    backgroundColor: Colors.warningLight,
+    backgroundColor: colors.warningLight,
   },
   tagText: {
     ...Typography.label,
-    color: Colors.primary,
+    color: colors.primary,
   },
   bannerTagText: {
-    color: Colors.warning,
+    color: colors.warning,
   },
   itemTitle: {
     ...Typography.bodyMedium,
-    color: Colors.text,
+    color: colors.text,
     marginBottom: 3,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   itemMeta: {
     ...Typography.captionMedium,
-    color: Colors.accent,
+    color: colors.accent,
     marginBottom: 6,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   itemDetail: {
     ...Typography.caption,
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   emptyState: {
     flex: 1,
@@ -225,12 +261,12 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     ...Typography.heading,
-    color: Colors.text,
+    color: colors.text,
     marginBottom: Spacing.sm,
   },
   emptyText: {
     ...Typography.body,
-    color: Colors.textMuted,
+    color: colors.textMuted,
     textAlign: 'center',
   },
 });

@@ -5,9 +5,11 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
-import { Colors, Typography, Spacing, Radius, Shadow } from '@/constants/theme';
+import { type AppColors, Typography, Spacing, Radius, Shadow } from '@/constants/theme';
 import { PROGRAMS, STUDY_YEARS } from '@/constants/universities';
 import { setOnboardingData } from '@/store/onboarding';
+import { usePreferences } from '@/store/preferences';
+import { COPY } from '@/constants/i18n';
 
 const PROGRAM_DEPT_MAP: Record<string, string> = {
   'BS Computer Science': 'Department of Computer Science',
@@ -46,6 +48,10 @@ export default function ProfileScreen() {
   const [program, setProgram] = useState('');
   const [department, setDepartment] = useState('');
   const [showProgramDropdown, setShowProgramDropdown] = useState(false);
+  const { colors, language } = usePreferences();
+  const copy = COPY[language].onboarding;
+  const isUrdu = language === 'ur';
+  const styles = createStyles(colors, isUrdu);
 
   const filteredPrograms = programQuery.length > 1
     ? PROGRAMS.filter(p => p.toLowerCase().includes(programQuery.toLowerCase()))
@@ -79,13 +85,13 @@ export default function ProfileScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
-          <Text style={styles.step}>Step 2 of 4</Text>
-          <Text style={styles.title}>Tell us about{'\n'}yourself</Text>
-          <Text style={styles.subtitle}>This helps us surface the right content for your stage.</Text>
+          <Text style={styles.step}>{copy.step.replace('{current}', '2').replace('{total}', '4')}</Text>
+          <Text style={styles.title}>{copy.profileTitle}</Text>
+          <Text style={styles.subtitle}>{copy.profileSubtitle}</Text>
         </View>
 
         <View style={styles.fieldGroup}>
-          <Text style={styles.fieldLabel}>Year of Study</Text>
+          <Text style={styles.fieldLabel}>{copy.yearOfStudy}</Text>
           <View style={styles.yearRow}>
             {STUDY_YEARS.map(y => (
               <TouchableOpacity
@@ -103,12 +109,12 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.fieldGroup}>
-          <Text style={styles.fieldLabel}>Program</Text>
+          <Text style={styles.fieldLabel}>{copy.program}</Text>
           <View style={styles.inputWrapper}>
             <TextInput
               style={styles.input}
-              placeholder="e.g. BS Computer Science"
-              placeholderTextColor={Colors.textMuted}
+              placeholder={copy.programPlaceholder}
+              placeholderTextColor={colors.textMuted}
               value={programQuery}
               onChangeText={text => {
                 setProgramQuery(text);
@@ -136,13 +142,13 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.fieldGroup}>
-          <Text style={styles.fieldLabel}>Department</Text>
+          <Text style={styles.fieldLabel}>{copy.department}</Text>
           <View style={[styles.inputWrapper, styles.inputReadonly]}>
             <Text style={[styles.input, !department && styles.inputPlaceholder]}>
-              {department || 'Auto-populated from program'}
+              {department || copy.departmentPlaceholder}
             </Text>
           </View>
-          <Text style={styles.helperText}>Auto-populated based on your program selection.</Text>
+          <Text style={styles.helperText}>{copy.departmentHelper}</Text>
         </View>
       </ScrollView>
 
@@ -154,20 +160,20 @@ export default function ProfileScreen() {
           activeOpacity={0.85}
         >
           <Text style={[styles.continueBtnText, !canContinue && styles.continueBtnTextDisabled]}>
-            Continue
+            {copy.continue}
           </Text>
-          <ChevronRight size={18} color={canContinue ? Colors.textInverse : Colors.textMuted} />
+          <ChevronRight size={18} color={canContinue ? colors.textInverse : colors.textMuted} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.skipBtn} onPress={handleSkip} activeOpacity={0.7}>
-          <Text style={styles.skipText}>Skip for now</Text>
+          <Text style={styles.skipText}>{copy.skipNow}</Text>
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
+const createStyles = (colors: AppColors, isUrdu: boolean) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
   scroll: {
     paddingHorizontal: Spacing.base,
     paddingTop: 64,
@@ -176,7 +182,7 @@ const styles = StyleSheet.create({
   header: { marginBottom: Spacing.xl },
   step: {
     ...Typography.label,
-    color: Colors.accent,
+    color: colors.accent,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginBottom: Spacing.sm,
@@ -184,25 +190,31 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontFamily: 'Inter-Bold',
-    color: Colors.text,
+    color: colors.text,
     lineHeight: 34,
     marginBottom: Spacing.sm,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   subtitle: {
     ...Typography.caption,
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
     lineHeight: 19,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   fieldGroup: { marginBottom: Spacing.xl },
   fieldLabel: {
     ...Typography.captionMedium,
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
     marginBottom: Spacing.sm,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   yearRow: {
-    flexDirection: 'row',
+    flexDirection: isUrdu ? 'row-reverse' : 'row',
     flexWrap: 'wrap',
     gap: Spacing.sm,
   },
@@ -211,25 +223,25 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: Radius.pill,
     borderWidth: 1.5,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   yearPillSelected: {
-    borderColor: Colors.primary,
-    backgroundColor: Colors.primaryMuted,
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryMuted,
   },
   yearPillText: {
     ...Typography.captionMedium,
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
   },
   yearPillTextSelected: {
-    color: Colors.primary,
+    color: colors.primary,
     fontFamily: 'Inter-SemiBold',
   },
   inputWrapper: {
-    backgroundColor: Colors.surface,
+    backgroundColor: colors.surface,
     borderWidth: 1.5,
-    borderColor: Colors.border,
+    borderColor: colors.border,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
     height: 48,
@@ -237,20 +249,22 @@ const styles = StyleSheet.create({
     ...Shadow.card,
   },
   inputReadonly: {
-    backgroundColor: Colors.borderLight,
-    borderColor: Colors.border,
+    backgroundColor: colors.borderLight,
+    borderColor: colors.border,
   },
   input: {
     ...Typography.body,
-    color: Colors.text,
+    color: colors.text,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   inputPlaceholder: {
-    color: Colors.textMuted,
+    color: colors.textMuted,
   },
   dropdown: {
-    backgroundColor: Colors.surface,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: colors.border,
     borderRadius: Radius.md,
     overflow: 'hidden',
     marginTop: 4,
@@ -260,32 +274,36 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.base,
     paddingVertical: 13,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.borderLight,
+    borderBottomColor: colors.borderLight,
   },
   dropdownText: {
     ...Typography.body,
-    color: Colors.text,
+    color: colors.text,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   helperText: {
     ...Typography.label,
-    color: Colors.textMuted,
+    color: colors.textMuted,
     marginTop: 6,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   footer: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: Colors.background,
+    backgroundColor: colors.background,
     borderTopWidth: 1,
-    borderTopColor: Colors.border,
+    borderTopColor: colors.border,
     paddingHorizontal: Spacing.base,
     paddingTop: Spacing.base,
     paddingBottom: 32,
     gap: Spacing.sm,
   },
   continueBtn: {
-    backgroundColor: Colors.primary,
+    backgroundColor: colors.primary,
     borderRadius: Radius.md,
     height: 52,
     flexDirection: 'row',
@@ -294,14 +312,14 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   continueBtnDisabled: {
-    backgroundColor: Colors.borderLight,
+    backgroundColor: colors.borderLight,
   },
   continueBtnText: {
     ...Typography.subheading,
-    color: Colors.textInverse,
+    color: colors.textInverse,
   },
   continueBtnTextDisabled: {
-    color: Colors.textMuted,
+    color: colors.textMuted,
   },
   skipBtn: {
     alignItems: 'center',
@@ -309,6 +327,6 @@ const styles = StyleSheet.create({
   },
   skipText: {
     ...Typography.caption,
-    color: Colors.textMuted,
+    color: colors.textMuted,
   },
 });
