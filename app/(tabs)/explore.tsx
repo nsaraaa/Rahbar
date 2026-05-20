@@ -3,28 +3,28 @@ import {
   Calculator, BookOpen, CreditCard, Users, Calendar, Award, Sparkles, ChevronRight,
 } from 'lucide-react-native';
 import { router } from 'expo-router';
-import { Colors, Typography, Spacing, Radius, Shadow } from '@/constants/theme';
+import { type AppColors, Typography, Spacing, Radius, Shadow } from '@/constants/theme';
 import { TOOLS, type Tool } from '@/constants/tools';
+import { usePreferences } from '@/store/preferences';
+import { COPY } from '@/constants/i18n';
 
 const ICON_MAP: Record<string, React.ComponentType<any>> = {
-  Calculator,
-  BookOpen,
-  CreditCard,
-  Users,
-  Calendar,
-  Award,
+  Calculator, BookOpen, CreditCard, Users, Calendar, Award,
 };
 
-// The one tool we want to feature prominently (first in list = GPA Calc)
 const FEATURED = TOOLS[0];
 
 export default function ExploreScreen() {
+  const { colors, language } = usePreferences();
+  const isUrdu = language === 'ur';
+  const copy = COPY[language].exploreTools;
+  const styles = createStyles(colors, isUrdu);
+
   return (
     <View style={styles.container}>
-      {/* Top bar */}
       <View style={styles.topBar}>
-        <Text style={styles.screenTitle}>Explore</Text>
-        <Text style={styles.screenSubtitle}>Tools and guides for university life</Text>
+        <Text style={styles.screenTitle}>{copy.title}</Text>
+        <Text style={styles.screenSubtitle}>{copy.subtitle}</Text>
       </View>
 
       <ScrollView
@@ -32,29 +32,27 @@ export default function ExploreScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Featured tool banner */}
-        <FeaturedCard tool={FEATURED} />
+        <FeaturedCard tool={FEATURED} colors={colors} isUrdu={isUrdu} copy={copy} />
 
-        {/* Quick-access grid */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Sparkles size={14} color={Colors.textSecondary} strokeWidth={2} />
-            <Text style={styles.sectionLabel}>Quick Tools</Text>
+            <Sparkles size={14} color={colors.textSecondary} strokeWidth={2} />
+            <Text style={styles.sectionLabel}>{copy.quickTools}</Text>
           </View>
           <View style={styles.quickGrid}>
             {TOOLS.map(tool => (
-              <QuickCard key={tool.id} tool={tool} />
+              <QuickCard key={tool.id} tool={tool} colors={colors} isUrdu={isUrdu} />
             ))}
           </View>
         </View>
 
-        {/* Help nudge */}
         <View style={styles.nudgeRow}>
           <Text style={styles.nudgeText}>
-            Can't find what you need? Browse by category on the{' '}
-            <Text style={styles.nudgeLink} onPress={() => router.replace('/')}>Home</Text>
-            {' '}tab or use{' '}
-            <Text style={styles.nudgeLink} onPress={() => router.replace('/search')}>Search</Text>.
+            {copy.nudge}{' '}
+            <Text style={styles.nudgeLink} onPress={() => router.replace('/')}>{copy.nudgeHome}</Text>
+            {' '}{copy.nudgeOr}{' '}
+            <Text style={styles.nudgeLink} onPress={() => router.replace('/search')}>{copy.nudgeSearch}</Text>
+            {copy.nudgeEnd}
           </Text>
         </View>
       </ScrollView>
@@ -62,10 +60,11 @@ export default function ExploreScreen() {
   );
 }
 
-// ─── Featured card ────────────────────────────────────────────────────────────
-
-function FeaturedCard({ tool }: { tool: Tool }) {
+function FeaturedCard({
+  tool, colors, isUrdu, copy,
+}: { tool: Tool; colors: AppColors; isUrdu: boolean; copy: any }) {
   const Icon = ICON_MAP[tool.iconName];
+  const styles = createStyles(colors, isUrdu);
 
   return (
     <TouchableOpacity
@@ -77,28 +76,28 @@ function FeaturedCard({ tool }: { tool: Tool }) {
         <View style={[styles.featuredIconWrap, { backgroundColor: tool.tint }]}>
           {Icon && <Icon size={24} color={tool.color} strokeWidth={1.9} />}
         </View>
-        <View style={styles.featuredBadge}>
-          <Text style={styles.featuredBadgeText}>Featured tool</Text>
+        <View style={[styles.featuredBadge, { backgroundColor: colors.primaryMuted }]}>
+          <Text style={[styles.featuredBadgeText, { color: colors.primary }]}>{copy.featuredBadge}</Text>
         </View>
       </View>
       <Text style={styles.featuredTitle}>{tool.label}</Text>
       <Text style={styles.featuredDetail}>{tool.detail}</Text>
       <View style={styles.featuredCta}>
-        <Text style={[styles.featuredCtaText, { color: tool.color }]}>Open tool</Text>
+        <Text style={[styles.featuredCtaText, { color: tool.color }]}>{copy.openTool}</Text>
         <ChevronRight size={14} color={tool.color} strokeWidth={2.2} />
       </View>
     </TouchableOpacity>
   );
 }
 
-// ─── Quick grid card ──────────────────────────────────────────────────────────
-
-function QuickCard({ tool }: { tool: Tool }) {
+function QuickCard({
+  tool, colors, isUrdu,
+}: { tool: Tool; colors: AppColors; isUrdu: boolean }) {
   const Icon = ICON_MAP[tool.iconName];
+  const styles = createStyles(colors, isUrdu);
 
   return (
     <TouchableOpacity
-      key={tool.id}
       style={styles.quickItem}
       activeOpacity={0.7}
       onPress={() => router.push(`/explore/${tool.id}` as any)}
@@ -115,164 +114,128 @@ function QuickCard({ tool }: { tool: Tool }) {
   );
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
+const createStyles = (colors: AppColors, isUrdu: boolean) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
   topBar: {
     paddingHorizontal: Spacing.base,
     paddingTop: Platform.OS === 'ios' ? 56 : 40,
     paddingBottom: Spacing.lg,
-    backgroundColor: Colors.background,
+    backgroundColor: colors.background,
   },
   screenTitle: {
     fontSize: 26,
     fontFamily: 'Inter-Bold',
-    color: Colors.text,
+    color: colors.text,
     marginBottom: 4,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   screenSubtitle: {
     ...Typography.caption,
-    color: Colors.textMuted,
+    color: colors.textMuted,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
-  scroll: {
-    flex: 1,
-  },
+  scroll: { flex: 1 },
   scrollContent: {
     paddingHorizontal: Spacing.base,
     paddingBottom: Spacing.xxl,
     gap: Spacing.xl,
   },
-
-  // Featured card
   featuredCard: {
-    backgroundColor: Colors.surface,
+    backgroundColor: colors.surface,
     borderRadius: Radius.lg,
     borderWidth: 1,
-    borderColor: Colors.borderLight,
+    borderColor: colors.borderLight,
     borderTopWidth: 3,
     padding: Spacing.base,
     gap: Spacing.sm,
     ...Shadow.card,
   },
   featuredTop: {
-    flexDirection: 'row',
+    flexDirection: isUrdu ? 'row-reverse' : 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: Spacing.xs,
   },
   featuredIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: Radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 48, height: 48, borderRadius: Radius.lg,
+    alignItems: 'center', justifyContent: 'center',
   },
   featuredBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    backgroundColor: Colors.primaryMuted,
-    borderRadius: Radius.pill,
+    paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.pill,
   },
-  featuredBadgeText: {
-    ...Typography.label,
-    color: Colors.primary,
-  },
+  featuredBadgeText: { ...Typography.label },
   featuredTitle: {
-    fontSize: 18,
-    fontFamily: 'Inter-SemiBold',
-    color: Colors.text,
-    lineHeight: 24,
+    fontSize: 18, fontFamily: 'Inter-SemiBold',
+    color: colors.text, lineHeight: 24,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   featuredDetail: {
     ...Typography.caption,
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
     lineHeight: 19,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   featuredCta: {
-    flexDirection: 'row',
+    flexDirection: isUrdu ? 'row-reverse' : 'row',
     alignItems: 'center',
     gap: 3,
     marginTop: Spacing.xs,
   },
-  featuredCtaText: {
-    ...Typography.captionMedium,
-  },
-
-  // Section header
-  section: {
-    gap: Spacing.md,
-  },
+  featuredCtaText: { ...Typography.captionMedium },
+  section: { gap: Spacing.md },
   sectionHeader: {
-    flexDirection: 'row',
+    flexDirection: isUrdu ? 'row-reverse' : 'row',
     alignItems: 'center',
     gap: 6,
   },
   sectionLabel: {
     ...Typography.subheading,
-    color: Colors.text,
+    color: colors.text,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
-
-  // Quick grid
-  quickGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.md,
-  },
+  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
   quickItem: {
-    width: '48%',
-    minHeight: 166,
-    backgroundColor: Colors.surface,
+    width: '48%', minHeight: 166,
+    backgroundColor: colors.surface,
     borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.borderLight,
+    borderWidth: 1, borderColor: colors.borderLight,
     padding: Spacing.base,
     justifyContent: 'space-between',
     overflow: 'hidden',
     ...Shadow.card,
   },
   quickAccent: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 4,
+    position: 'absolute', top: 0, left: 0, right: 0, height: 4,
   },
   quickIcon: {
-    width: 54,
-    height: 54,
-    borderRadius: Radius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 54, height: 54, borderRadius: Radius.lg,
+    alignItems: 'center', justifyContent: 'center',
   },
   quickLabel: {
     ...Typography.subheading,
-    color: Colors.text,
-    lineHeight: 22,
-    marginBottom: 5,
+    color: colors.text,
+    lineHeight: 22, marginBottom: 5,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
   quickDetail: {
     ...Typography.label,
-    color: Colors.textMuted,
+    color: colors.textMuted,
     lineHeight: 16,
+    textAlign: isUrdu ? 'right' : 'left',
+    writingDirection: isUrdu ? 'rtl' : 'ltr',
   },
-
-  // Help nudge
-  nudgeRow: {
-    paddingHorizontal: Spacing.xs,
-    paddingBottom: Spacing.sm,
-  },
+  nudgeRow: { paddingHorizontal: Spacing.xs, paddingBottom: Spacing.sm },
   nudgeText: {
     ...Typography.caption,
-    color: Colors.textMuted,
+    color: colors.textMuted,
     lineHeight: 20,
     textAlign: 'center',
   },
-  nudgeLink: {
-    ...Typography.captionMedium,
-    color: Colors.accent,
-  },
+  nudgeLink: { ...Typography.captionMedium, color: colors.accent },
 });
